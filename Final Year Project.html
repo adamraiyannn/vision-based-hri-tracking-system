@@ -1,0 +1,1790 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Final Year Project</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f4f7f9;
+        color: #0f172a;
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      .sidebar-scroll {
+        scrollbar-width: thin;
+      }
+
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield;
+      }
+
+      input,
+      button,
+      select {
+        transition: all 0.2s ease-in-out;
+      }
+
+      /* Seamless editable inputs directly on the graph container */
+      .graph-input {
+        background-color: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        outline: none;
+        text-align: center;
+        font-family: "Inter", sans-serif;
+      }
+      .graph-input:hover,
+      .graph-input:focus {
+        background-color: rgba(241, 245, 249, 0.8);
+        border-color: #cbd5e1;
+      }
+
+      .legend-input {
+        text-align: left;
+        padding: 0 4px;
+      }
+    </style>
+  </head>
+  <body class="p-4 md:p-6 lg:p-8">
+    <div class="max-w-[1800px] mx-auto">
+      <div
+        class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4"
+      >
+        <div>
+          <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-2">
+            Performance Metrics
+          </h1>
+          <p class="text-slate-500 font-medium">
+            Click directly on any text, label, or legend on the graphs below to
+            edit them instantly.
+          </p>
+        </div>
+        <button
+          onclick="downloadAllCharts()"
+          class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-6 rounded-lg flex items-center justify-center gap-2 shadow-sm shrink-0"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+            ></path>
+          </svg>
+          Export All Graphics
+        </button>
+      </div>
+
+      <div class="flex flex-col xl:flex-row gap-8 items-start">
+        <div
+          class="w-full xl:w-2/3 xl:flex-grow space-y-10 pb-12"
+          id="chartContainer"
+        >
+          <!-- Charts are dynamically injected here -->
+        </div>
+
+        <div class="w-full xl:w-[400px] xl:shrink-0 sticky top-8 z-20">
+          <div
+            class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col max-h-[calc(100vh-4rem)]"
+          >
+            <div
+              class="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex flex-col justify-center"
+            >
+              <h3
+                class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-1"
+              >
+                <svg
+                  class="w-5 h-5 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                  ></path>
+                </svg>
+                Universal Settings
+              </h3>
+              <p
+                class="text-xs text-slate-500 font-medium flex items-center gap-1.5"
+              >
+                <svg
+                  class="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  ></path>
+                </svg>
+                Hold
+                <kbd class="bg-slate-200 px-1 rounded text-slate-700"
+                  >Shift</kbd
+                >
+                while clicking +/- for larger jumps
+              </p>
+            </div>
+
+            <div class="p-6 sidebar-scroll overflow-y-auto space-y-8 flex-grow">
+              <div class="space-y-4">
+                <h4
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                >
+                  Typography Sizes
+                </h4>
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Title Size</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-titleSize"
+                        oninput="updateGlobal('titleSize', this.value)"
+                        step="1"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Axis Label Size</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-labelSize"
+                        oninput="updateGlobal('labelSize', this.value)"
+                        step="1"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Tick Mark Size</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-tickSize"
+                        oninput="updateGlobal('tickSize', this.value)"
+                        step="1"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Legend Text Size</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-legendSize"
+                        oninput="updateGlobal('legendSize', this.value)"
+                        step="1"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="border-slate-100" />
+
+              <div class="space-y-4">
+                <h4
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                >
+                  Lines & Markers
+                </h4>
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Line Thickness</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-lineWidth"
+                        oninput="updateGlobal('lineWidth', this.value)"
+                        step="0.5"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Data Point Radius</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-pointRadius"
+                        oninput="updateGlobal('pointRadius', this.value)"
+                        step="0.5"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-2 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5 col-span-2">
+                    <label class="block text-sm font-semibold text-slate-700"
+                      >Legend Circle Radius</label
+                    >
+                    <div
+                      class="flex items-center bg-slate-50 border border-slate-200 rounded-lg focus-within:border-blue-500 focus-within:bg-white overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, -1, event)"
+                        class="px-4 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12H4"
+                          ></path>
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        id="g-legendCircleRadius"
+                        oninput="updateGlobal('legendCircleRadius', this.value)"
+                        step="1"
+                        class="w-full px-0 py-2 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                      />
+                      <button
+                        type="button"
+                        onclick="stepNumber(this, 1, event)"
+                        class="px-4 py-2 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                      >
+                        <svg
+                          class="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 4v16m8-8H4"
+                          ></path>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="border-slate-100" />
+
+              <div class="space-y-4">
+                <h4
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                >
+                  Dataset Colors
+                </h4>
+                <div id="colorSettingsContainer" class="space-y-3">
+                  <!-- Color pickers dynamically generated here -->
+                </div>
+              </div>
+
+              <hr class="border-slate-100" />
+
+              <div class="space-y-4">
+                <h4
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest flex justify-between items-center"
+                >
+                  Axis Scaling Overrides
+                </h4>
+                <select
+                  id="axisChartSelector"
+                  onchange="loadAxisSettingsForChart(this.value)"
+                  class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium text-slate-700"
+                >
+                  <!-- Options dynamically injected -->
+                </select>
+
+                <div
+                  class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-4"
+                >
+                  <div>
+                    <h5 class="text-xs font-bold text-slate-500 mb-2">
+                      X-Axis
+                      <span class="font-normal">(Auto-fitted by default)</span>
+                    </h5>
+                    <div class="grid grid-cols-3 gap-2">
+                      <div>
+                        <label
+                          class="block text-[10px] font-bold text-slate-400 uppercase mb-1"
+                          >Min</label
+                        >
+                        <div
+                          class="flex items-center bg-white border border-slate-200 rounded focus-within:border-blue-500 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, -1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 12H4"
+                              ></path>
+                            </svg>
+                          </button>
+                          <input
+                            type="number"
+                            id="ax-xMin"
+                            oninput="updateAxis('xMin', this.value)"
+                            class="w-full px-0 py-1 text-xs text-center bg-transparent outline-none"
+                          />
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, 1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                              ></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          class="block text-[10px] font-bold text-slate-400 uppercase mb-1"
+                          >Max</label
+                        >
+                        <div
+                          class="flex items-center bg-white border border-slate-200 rounded focus-within:border-blue-500 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, -1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 12H4"
+                              ></path>
+                            </svg>
+                          </button>
+                          <input
+                            type="number"
+                            id="ax-xMax"
+                            oninput="updateAxis('xMax', this.value)"
+                            class="w-full px-0 py-1 text-xs text-center bg-transparent outline-none"
+                          />
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, 1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                              ></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          class="block text-[10px] font-bold text-slate-400 uppercase mb-1"
+                          >Step</label
+                        >
+                        <div
+                          class="flex items-center bg-white border border-slate-200 rounded focus-within:border-blue-500 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, -1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 12H4"
+                              ></path>
+                            </svg>
+                          </button>
+                          <input
+                            type="number"
+                            id="ax-xStep"
+                            oninput="updateAxis('xStep', this.value)"
+                            class="w-full px-0 py-1 text-xs text-center bg-transparent outline-none"
+                          />
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, 1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                              ></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <h5 class="text-xs font-bold text-slate-500 mb-2">
+                      Y-Axis
+                    </h5>
+                    <div class="grid grid-cols-3 gap-2">
+                      <div>
+                        <label
+                          class="block text-[10px] font-bold text-slate-400 uppercase mb-1"
+                          >Min</label
+                        >
+                        <div
+                          class="flex items-center bg-white border border-slate-200 rounded focus-within:border-blue-500 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, -1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 12H4"
+                              ></path>
+                            </svg>
+                          </button>
+                          <input
+                            type="number"
+                            id="ax-yMin"
+                            oninput="updateAxis('yMin', this.value)"
+                            class="w-full px-0 py-1 text-xs text-center bg-transparent outline-none"
+                          />
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, 1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                              ></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          class="block text-[10px] font-bold text-slate-400 uppercase mb-1"
+                          >Max</label
+                        >
+                        <div
+                          class="flex items-center bg-white border border-slate-200 rounded focus-within:border-blue-500 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, -1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 12H4"
+                              ></path>
+                            </svg>
+                          </button>
+                          <input
+                            type="number"
+                            id="ax-yMax"
+                            oninput="updateAxis('yMax', this.value)"
+                            class="w-full px-0 py-1 text-xs text-center bg-transparent outline-none"
+                          />
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, 1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                              ></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label
+                          class="block text-[10px] font-bold text-slate-400 uppercase mb-1"
+                          >Step</label
+                        >
+                        <div
+                          class="flex items-center bg-white border border-slate-200 rounded focus-within:border-blue-500 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, -1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 12H4"
+                              ></path>
+                            </svg>
+                          </button>
+                          <input
+                            type="number"
+                            id="ax-yStep"
+                            oninput="updateAxis('yStep', this.value)"
+                            class="w-full px-0 py-1 text-xs text-center bg-transparent outline-none"
+                          />
+                          <button
+                            type="button"
+                            onclick="stepNumber(this, 1, event)"
+                            class="px-1.5 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                          >
+                            <svg
+                              class="w-3 h-3"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"
+                              ></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-6 border-t border-slate-100 bg-slate-50">
+              <div class="flex items-center gap-4">
+                <div class="flex-1">
+                  <label class="block text-xs font-semibold text-slate-500 mb-1"
+                    >Export Width (px)</label
+                  >
+                  <div
+                    class="flex items-center bg-white border border-slate-200 rounded-lg focus-within:border-blue-500 overflow-hidden transition-all"
+                  >
+                    <button
+                      type="button"
+                      onclick="stepNumber(this, -1, event)"
+                      class="px-2 py-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M20 12H4"
+                        ></path>
+                      </svg>
+                    </button>
+                    <input
+                      type="number"
+                      id="g-exportWidth"
+                      oninput="updateGlobal('exportWidth', this.value)"
+                      step="100"
+                      class="w-full px-0 py-1.5 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                    />
+                    <button
+                      type="button"
+                      onclick="stepNumber(this, 1, event)"
+                      class="px-2 py-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M12 4v16m8-8H4"
+                        ></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="flex-1">
+                  <label class="block text-xs font-semibold text-slate-500 mb-1"
+                    >Export Height (px)</label
+                  >
+                  <div
+                    class="flex items-center bg-white border border-slate-200 rounded-lg focus-within:border-blue-500 overflow-hidden transition-all"
+                  >
+                    <button
+                      type="button"
+                      onclick="stepNumber(this, -1, event)"
+                      class="px-2 py-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M20 12H4"
+                        ></path>
+                      </svg>
+                    </button>
+                    <input
+                      type="number"
+                      id="g-exportHeight"
+                      oninput="updateGlobal('exportHeight', this.value)"
+                      step="100"
+                      class="w-full px-0 py-1.5 text-center bg-transparent outline-none text-sm font-medium text-slate-800"
+                    />
+                    <button
+                      type="button"
+                      onclick="stepNumber(this, 1, event)"
+                      class="px-2 py-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition-colors"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M12 4v16m8-8H4"
+                        ></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const globalSettings = {
+        titleSize: 20,
+        labelSize: 14,
+        tickSize: 12,
+        legendSize: 14,
+        legendCircleRadius: 4,
+        pointRadius: 2,
+        lineWidth: 2,
+        exportWidth: 800,
+        exportHeight: 600,
+        colors: [
+          { id: "color_fm", label: "Face Mesh / Blue", val: "#005b96" },
+          { id: "color_hp", label: "Hand Posture / Red", val: "#b30000" },
+          { id: "color_pd", label: "Person Detection / Green", val: "#007a33" },
+        ],
+      };
+
+      const activeCharts = {};
+
+      const rawConfData = `1	95.8	92.4	88.02	0	92.4	93.56	0	92.4	92.37
+2	95.8	92.4	88.02	0	92.4	93.56	0	92.4	92.37
+3	95.8	92.4	88.02	0	92.4	93.56	0	92.4	92.37
+4	95.8	92.4	88.02	0	92.4	93.62	0	92.4	92.19
+5	95.8	92.4	88.02	0	92.4	93.62	0	92.4	92.19
+6	95.8	92.4	86.41	0	92.4	93.62	0	92.4	92.19
+7	95.8	92.4	86.41	0	92.4	93.09	0	92.4	92.35
+8	95.8	92.4	86.41	0	92.4	93.09	0	92.4	92.35
+9	95.8	92.4	87.84	0	92.4	93.09	0	92.4	92.35
+10	95.8	92.4	87.84	0	92.4	92.86	0	92.4	92.25
+11	95.8	92.4	87.84	0	92.4	92.86	0	92.4	92.25
+12	95.8	92.4	88.08	0	92.4	92.86	0	92.4	92.25
+13	95.8	92.4	88.08	0	92.4	93.29	0	92.4	92.69
+14	95.8	92.4	88.08	0	92.4	93.29	0	92.4	92.69
+15	95.8	92.4	87.91	0	92.4	93.29	0	92.4	92.69
+16	95.8	92.4	87.91	0	92.4	93.82	0	92.4	92.04
+17	95.8	92.4	87.91	0	92.4	93.82	0	92.4	92.04
+18	95.8	92.4	88.39	0	92.4	93.82	0	92.4	92.04
+19	95.8	92.4	88.39	0	92.4	93.32	0	92.4	92.22
+20	95.8	92.4	88.39	0	92.4	93.32	0	92.4	92.22
+21	95.8	92.4	87.6	0	92.4	93.32	0	92.4	92.22
+22	95.8	92.4	87.6	0	92.4	93.05	0	92.4	92.32
+23	95.8	92.4	87.6	0	92.4	93.05	0	92.4	92.32
+24	95.8	92.4	88.98	0	92.4	93.05	0	92.4	92.32
+25	95.8	92.4	88.98	0	92.4	92.9	0	92.4	92.44
+26	95.8	92.4	88.98	0	92.4	92.9	0	92.4	92.44
+27	95.8	92.4	88.06	0	92.4	92.9	0	92.4	92.44
+28	95.8	92.4	88.06	0	92.4	92.49	0	92.4	92.53
+29	95.8	92.4	88.06	0	92.4	92.49	0	92.4	92.53
+30	95.8	92.4	88.66	0	92.4	92.49	0	92.4	92.53
+31	95.8	92.4	88.66	0	92.4	92.85	0	92.4	91.91
+32	95.8	92.4	88.66	0	92.4	92.85	0	92.4	91.91
+33	95.8	92.4	88.67	0	92.4	92.85	0	92.4	91.91
+34	95.8	92.4	88.67	0	92.4	92.07	0	92.4	92.42
+35	95.8	92.4	88.67	0	92.4	92.07	0	92.4	92.42
+36	95.8	92.4	88.49	0	92.4	92.07	0	92.4	92.42
+37	95.8	92.4	88.49	0	92.4	93.62	0	92.4	92.78
+38	95.8	92.4	88.49	0	92.4	93.62	0	92.4	92.78
+39	95.8	92.4	88.8	0	92.4	93.62	0	92.4	92.78
+40	95.8	92.4	88.8	0	92.4	93.34	0	92.4	92.04
+41	95.8	92.4	88.8	0	92.4	93.34	0	92.4	92.04
+42	95.8	92.4	88.52	0	92.4	93.34	0	92.4	92.04
+43	95.8	92.4	88.52	0	92.4	93.15	0	92.4	92.39
+44	95.8	92.4	88.52	0	92.4	93.15	0	92.4	92.39
+45	95.8	92.4	89.17	0	92.4	93.15	0	92.4	92.39
+46	95.8	92.4	89.17	0	92.4	93.16	0	92.4	91.96
+47	95.8	92.4	89.17	0	92.4	93.16	0	92.4	91.96
+48	95.8	92.4	88.84	0	92.4	93.16	0	92.4	91.96
+49	95.8	92.4	88.84	0	92.4	93.15	0	92.4	91.98
+50	95.8	92.4	88.84	0	92.4	93.15	0	92.4	91.98
+51	95.8	92.4	87.35	0	92.4	93.15	0	92.4	91.98
+52	95.8	92.4	87.35	0	92.4	92.97	0	92.4	91.75
+53	95.8	92.4	87.35	0	92.4	92.97	0	92.4	91.75
+54	95.8	92.4	88.18	0	92.4	92.97	0	92.4	91.75
+55	95.8	92.4	88.18	0	92.4	93.68	0	92.4	91.64
+56	95.8	92.4	88.18	0	92.4	93.68	0	92.4	91.64
+57	95.8	92.4	89.19	0	92.4	93.68	0	92.4	91.64
+58	95.8	92.4	89.19	0	92.4	93.15	0	92.4	92.05
+59	95.8	92.4	89.19	0	92.4	93.15	0	92.4	92.05
+60	95.8	92.4	88.22	0	92.4	93.15	0	92.4	92.05
+61	95.8	92.4	88.22	0	92.4	93.11	0	92.4	91.55
+62	95.8	92.4	88.22	0	92.4	93.11	0	92.4	91.55
+63	95.8	92.4	87.49	0	92.4	93.11	0	92.4	91.55
+64	95.8	92.4	87.49	0	92.4	93.14	0	92.4	92.43
+65	95.8	92.4	87.49	0	92.4	93.14	0	92.4	92.43
+66	95.8	92.4	88.29	0	92.4	93.14	0	92.4	92.43
+67	95.8	92.4	88.29	0	92.4	92.71	0	92.4	92.49
+68	95.8	92.4	88.29	0	92.4	92.71	0	92.4	92.49
+69	95.8	92.4	88.77	0	92.4	92.71	0	92.4	92.49
+70	95.8	92.4	88.77	0	92.4	93.23	0	92.4	92.28
+71	95.8	92.4	88.77	0	92.4	93.23	0	92.4	92.28
+72	95.8	92.4	87.77	0	92.4	93.23	0	92.4	92.28
+73	95.8	92.4	87.77	0	92.4	93.33	0	92.4	92.17
+74	95.8	92.4	87.77	0	92.4	93.33	0	92.4	92.17
+75	95.8	92.4	88.12	0	92.4	93.33	0	92.4	92.17
+76	95.8	92.4	88.12	0	92.4	92.79	0	92.4	91.55
+77	95.8	92.4	88.12	0	92.4	92.79	0	92.4	91.55
+78	95.8	92.4	88.19	0	92.4	92.79	0	92.4	91.55
+79	95.8	92.4	88.19	0	92.4	92.88	0	92.4	92.21
+80	95.8	92.4	88.19	0	92.4	92.88	0	92.4	92.21
+81	95.8	92.4	87.53	0	92.4	92.88	0	92.4	92.21
+82	95.8	92.4	87.53	0	92.4	92.42	0	92.4	92.04
+83	95.8	92.4	87.53	0	92.4	92.42	0	92.4	92.04
+84	95.8	92.4	87.58	0	92.4	92.42	0	92.4	92.04
+85	95.8	92.4	87.58	0	92.4	93.25	0	92.4	91.69
+86	95.8	92.4	87.58	0	92.4	93.25	0	92.4	91.69
+87	95.8	92.4	87.65	0	92.4	93.25	0	92.4	91.69
+88	95.8	92.4	87.65	0	92.4	93.45	0	92.4	92.33
+89	95.8	92.4	87.65	0	92.4	93.45	0	92.4	92.33
+90	95.8	92.4	88.18	0	92.4	93.45	0	92.4	92.33
+91	95.8	92.4	88.18	0	92.4	93.47	0	92.4	92.31
+92	95.8	92.4	88.18	0	92.4	93.47	0	92.4	92.31
+93	95.8	92.4	88.38	0	92.4	93.47	0	92.4	92.31
+94	95.8	92.4	88.38	0	92.4	92.61	0	92.4	92.2
+95	95.8	92.4	88.38	0	92.4	92.61	0	92.4	92.2
+96	95.8	92.4	87.39	0	92.4	92.61	0	92.4	92.2
+97	95.8	92.4	87.39	0	92.4	93.55	0	92.4	91.58
+98	95.8	92.4	87.39	0	92.4	93.55	0	92.4	91.58
+99	95.8	92.4	89.26	0	92.4	92.71	0	92.4	92.15
+100	95.8	92.4	89.26	0	92.4	92.71	0	92.4	92.15`;
+
+      const rawPerfData = `0	1297.28	0	1142.37	0	7.6	0	26.78	0	80.83	0	78.88
+0.56	1297.28	0.5	1201.52	0.56	7.6	0.5	26.78	0.56	81.8	0.5	79.37
+1.24	1297.28	1.05	1204.15	1.24	7.59	1.05	26.78	1.24	80.34	1.05	78.88
+1.94	1211.72	1.75	1145.6	1.94	7.91	1.75	27.5	1.94	78.88	1.75	78.1
+2.59	1212.47	2.4	1148.2	2.59	7.91	2.4	28.1	2.59	79.37	2.4	77.5
+3.24	1212.47	3.05	1150.9	3.24	3.07	3.05	28.5	3.24	78.39	3.05	77.2
+3.87	1213.05	3.75	1147.3	3.87	3.24	3.75	28.3	3.87	80.34	3.75	77.8
+4.58	1212.72	4.5	1144.1	4.58	3.24	4.5	29.1	4.58	79.85	4.5	76.9
+5.3	1212.72	5.1	1142.8	5.3	3.24	5.1	29.5	5.3	79.37	5.1	76.5
+6.01	1213.59	5.8	1141.5	6.01	4.13	5.8	29.8	6.01	78.39	5.8	76.2
+6.71	1210.64	6.45	1140.9	6.71	4.13	6.45	29.9	6.71	79.37	6.45	76
+7.4	1213.67	7.2	1141.2	7.4	3.49	7.2	29.7	7.4	79.37	7.2	76.1
+8.08	1213.67	7.9	1143.5	8.08	3.49	7.9	28.9	8.08	78.39	7.9	76.8
+8.78	1292.27	8.5	1146.7	8.78	6.9	8.5	28.2	8.78	81.8	8.5	77.4
+9.5	1297.22	9.15	1149.1	9.5	6.9	9.15	27.8	9.5	81.31	9.15	77.9
+10.1	1297.28	9.9	1151.4	10.1	6.94	9.9	27.3	10.1	81.31	9.9	78.3
+10.65	1297.28	10.5	1148.8	10.65	6.99	10.5	27.6	10.65	80.83	10.5	78
+11.3	1297.28	11.2	1145.3	11.3	6.77	11.2	28.4	11.3	80.83	11.2	77.3
+11.95	1297.28	11.94	1142.6	11.95	6.86	11.94	29.2	11.95	81.8	11.94	76.7
+12.6	1297.28	12.6	1140.4	12.6	6.86	12.6	30.1	12.6	79.85	12.6	75.9
+13.35	1297.28	13.2	1139.8	13.35	5.02	13.2	30.5	13.35	81.31	13.2	75.5
+14	1297.28	13.93	1140.1	14	7.54	13.93	30.3	14	80.34	13.93	75.7
+14.65	1297.28	14.55	1142.2	14.65	7.59	14.55	29.6	14.65	79.85	14.55	76.4
+15.4	1297.29	15.3	1144.9	15.4	6.9	15.3	28.8	15.4	81.8	15.3	77.1
+15.95	1295.1	15.95	1147.5	15.95	6.5	15.95	28.1	15.95	80.5	15.95	77.6
+16.65	1296.2	16.7	1150.2	16.65	6.2	16.7	27.5	16.65	81	16.7	78.1
+17.3	1298.15	17.4	1148.1	17.3	5.9	17.4	27.9	17.3	81.5	17.4	77.7
+17.95	1299	18.05	1145.6	17.95	5.5	18.05	28.6	17.95	82	18.05	77.2
+18.6	1297.5	18.8	1143.2	18.6	6.1	18.8	29.4	18.6	81.2	18.8	76.6
+19.25	1296.8	19.45	1141.7	19.25	6.3	19.45	29.7	19.25	80.9	19.45	76.3
+19.9	1295.4	20.2	1140.5	19.9	6.8	20.2	30	19.9	80.4	20.2	76
+		20.82	1140			20.82	30.2			20.82	75.8`;
+
+      const parsedData = {
+        c1: { fm: [], hp: [], pd: [] },
+        c2: { fm: [], hp: [], pd: [] },
+        c3: { fm: [], hp: [], pd: [] },
+        memBefore: [],
+        memAfter: [],
+        fpsBefore: [],
+        fpsAfter: [],
+        tempBefore: [],
+        tempAfter: [],
+      };
+
+      rawConfData.split("\n").forEach((line) => {
+        if (!line.trim()) return;
+        const parts = line.split("\t").map(Number);
+        const iteration = parts[0];
+        parsedData.c1.fm.push({ x: iteration, y: parts[1] });
+        parsedData.c1.hp.push({ x: iteration, y: parts[2] });
+        parsedData.c1.pd.push({ x: iteration, y: parts[3] });
+        parsedData.c2.fm.push({ x: iteration, y: parts[4] });
+        parsedData.c2.hp.push({ x: iteration, y: parts[5] });
+        parsedData.c2.pd.push({ x: iteration, y: parts[6] });
+        parsedData.c3.fm.push({ x: iteration, y: parts[7] });
+        parsedData.c3.hp.push({ x: iteration, y: parts[8] });
+        parsedData.c3.pd.push({ x: iteration, y: parts[9] });
+      });
+
+      rawPerfData.split("\n").forEach((line) => {
+        const cols = line.split("\t");
+        if (cols[0] && cols[0].trim() !== "")
+          parsedData.memBefore.push({
+            x: parseFloat(cols[0]),
+            y: parseFloat(cols[1]),
+          });
+        if (cols[2] && cols[2].trim() !== "")
+          parsedData.memAfter.push({
+            x: parseFloat(cols[2]),
+            y: parseFloat(cols[3]),
+          });
+        if (cols[4] && cols[4].trim() !== "")
+          parsedData.fpsBefore.push({
+            x: parseFloat(cols[4]),
+            y: parseFloat(cols[5]),
+          });
+        if (cols[6] && cols[6].trim() !== "")
+          parsedData.fpsAfter.push({
+            x: parseFloat(cols[6]),
+            y: parseFloat(cols[7]),
+          });
+        if (cols[8] && cols[8].trim() !== "")
+          parsedData.tempBefore.push({
+            x: parseFloat(cols[8]),
+            y: parseFloat(cols[9]),
+          });
+        if (cols[10] && cols[10].trim() !== "")
+          parsedData.tempAfter.push({
+            x: parseFloat(cols[10]),
+            y: parseFloat(cols[11]),
+          });
+      });
+
+      function getMaxX(datasets) {
+        let max = 0;
+        datasets.forEach((ds) => {
+          ds.data.forEach((point) => {
+            if (point.x > max) max = point.x;
+          });
+        });
+        return max;
+      }
+
+      const chartsData = {
+        chart1: {
+          title: "Confidence at 1 Meter",
+          xLabel: "Iteration",
+          yLabel: "Confidence (%)",
+          axes: {
+            xMin: "",
+            xMax: "",
+            xStep: "",
+            yMin: 80,
+            yMax: 100,
+            yStep: 5,
+          },
+          axisSteps: { x: 10, y: 5 },
+          datasets: [
+            { label: "Face Mesh", colorKey: 0, data: parsedData.c1.fm },
+            { label: "Hand Posture", colorKey: 1, data: parsedData.c1.hp },
+            { label: "Person Detection", colorKey: 2, data: parsedData.c1.pd },
+          ],
+        },
+        chart2: {
+          title: "Confidence at 2 Meters",
+          xLabel: "Iteration",
+          yLabel: "Confidence (%)",
+          axes: {
+            xMin: "",
+            xMax: "",
+            xStep: "",
+            yMin: 80,
+            yMax: 100,
+            yStep: 5,
+          },
+          axisSteps: { x: 10, y: 5 },
+          datasets: [
+            { label: "Face Mesh", colorKey: 0, data: parsedData.c2.fm },
+            { label: "Hand Posture", colorKey: 1, data: parsedData.c2.hp },
+            { label: "Person Detection", colorKey: 2, data: parsedData.c2.pd },
+          ],
+        },
+        chart3: {
+          title: "Confidence at 3 Meters",
+          xLabel: "Iteration",
+          yLabel: "Confidence (%)",
+          axes: {
+            xMin: "",
+            xMax: "",
+            xStep: "",
+            yMin: 80,
+            yMax: 100,
+            yStep: 5,
+          },
+          axisSteps: { x: 10, y: 5 },
+          datasets: [
+            { label: "Face Mesh", colorKey: 0, data: parsedData.c3.fm },
+            { label: "Hand Posture", colorKey: 1, data: parsedData.c3.hp },
+            { label: "Person Detection", colorKey: 2, data: parsedData.c3.pd },
+          ],
+        },
+        chart4: {
+          title: "Memory Usage Comparison",
+          xLabel: "Time (s)",
+          yLabel: "Memory (MB)",
+          axes: {
+            xMin: "",
+            xMax: "",
+            xStep: "",
+            yMin: "",
+            yMax: "",
+            yStep: "",
+          },
+          axisSteps: { x: 5, y: 50 },
+          datasets: [
+            {
+              label: "Before Optimization",
+              colorKey: 1,
+              data: parsedData.memBefore,
+            },
+            {
+              label: "After Optimization",
+              colorKey: 0,
+              data: parsedData.memAfter,
+            },
+          ],
+        },
+        chart5: {
+          title: "Frame Rate Comparison",
+          xLabel: "Time (s)",
+          yLabel: "Frame Rate (FPS)",
+          axes: {
+            xMin: "",
+            xMax: "",
+            xStep: "",
+            yMin: "",
+            yMax: "",
+            yStep: "",
+          },
+          axisSteps: { x: 5, y: 5 },
+          datasets: [
+            {
+              label: "Before Optimization",
+              colorKey: 1,
+              data: parsedData.fpsBefore,
+            },
+            {
+              label: "After Optimization",
+              colorKey: 0,
+              data: parsedData.fpsAfter,
+            },
+          ],
+        },
+        chart6: {
+          title: "CPU Temperature Comparison",
+          xLabel: "Time (s)",
+          yLabel: "CPU Temperature (C)",
+          axes: {
+            xMin: "",
+            xMax: "",
+            xStep: "",
+            yMin: "",
+            yMax: "",
+            yStep: "",
+          },
+          axisSteps: { x: 5, y: 2 },
+          datasets: [
+            {
+              label: "Before Optimization",
+              colorKey: 1,
+              data: parsedData.tempBefore,
+            },
+            {
+              label: "After Optimization",
+              colorKey: 0,
+              data: parsedData.tempAfter,
+            },
+          ],
+        },
+      };
+
+      // Enforce tight X-axis fitting dynamically
+      Object.keys(chartsData).forEach((id) => {
+        chartsData[id].axes.xMax = getMaxX(chartsData[id].datasets);
+      });
+
+      // Trigger input value updates for html2canvas support
+      function updateInputAttr(el) {
+        el.setAttribute("value", el.value);
+      }
+
+      function renderUI() {
+        document.getElementById("g-titleSize").value = globalSettings.titleSize;
+        document.getElementById("g-labelSize").value = globalSettings.labelSize;
+        document.getElementById("g-tickSize").value = globalSettings.tickSize;
+        document.getElementById("g-legendSize").value =
+          globalSettings.legendSize;
+        document.getElementById("g-legendCircleRadius").value =
+          globalSettings.legendCircleRadius;
+        document.getElementById("g-pointRadius").value =
+          globalSettings.pointRadius;
+        document.getElementById("g-lineWidth").value = globalSettings.lineWidth;
+        document.getElementById("g-exportWidth").value =
+          globalSettings.exportWidth;
+        document.getElementById("g-exportHeight").value =
+          globalSettings.exportHeight;
+
+        const colorContainer = document.getElementById(
+          "colorSettingsContainer",
+        );
+        colorContainer.innerHTML = "";
+        globalSettings.colors.forEach((colorObj, index) => {
+          colorContainer.innerHTML += `
+                    <div class="flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200">
+                        <span class="text-sm font-medium text-slate-700">${colorObj.label}</span>
+                        <input type="color" value="${colorObj.val}" oninput="updateColor(${index}, this.value)" class="w-8 h-8 rounded cursor-pointer border-0 p-0 bg-transparent">
+                    </div>
+                `;
+        });
+
+        const axisSelector = document.getElementById("axisChartSelector");
+        axisSelector.innerHTML = "";
+        Object.keys(chartsData).forEach((id) => {
+          axisSelector.innerHTML += `<option value="${id}">${chartsData[id].title}</option>`;
+        });
+        loadAxisSettingsForChart(Object.keys(chartsData)[0]);
+
+        const chartContainer = document.getElementById("chartContainer");
+        chartContainer.innerHTML = "";
+
+        Object.keys(chartsData).forEach((id) => {
+          const config = chartsData[id];
+          const block = document.createElement("div");
+          block.className =
+            "bg-white rounded-2xl shadow-sm border border-slate-200 p-4 md:p-6 flex flex-col";
+
+          let legendsHTML = "";
+          config.datasets.forEach((ds, idx) => {
+            const colorVal = globalSettings.colors[ds.colorKey].val;
+            // Provide enough width for the input text, minimum 3 chars.
+            const inputWidth = Math.max(ds.label.length, 3) + 1;
+            legendsHTML += `
+                        <div style="display: inline-block; margin: 0 12px; white-space: nowrap; vertical-align: middle;">
+                            <svg class="legend-circle" style="color: ${colorVal}; width: ${globalSettings.legendCircleRadius * 2}px; height: ${globalSettings.legendCircleRadius * 2}px; vertical-align: middle; display: inline-block;" viewBox="0 0 20 20" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="10" cy="10" r="10"></circle>
+                            </svg>
+                            <input type="text" value="${ds.label}" oninput="updateInputAttr(this); updateDatasetLabel('${id}', ${idx}, this.value)" class="graph-input legend-input font-medium text-slate-700" style="width: ${inputWidth}ch; vertical-align: middle; display: inline-block; margin-left: 4px; padding: 0;">
+                        </div>
+                    `;
+          });
+
+          block.innerHTML = `
+                    <div class="w-full flex justify-end mb-4">
+                        <button onclick="downloadSingleChart('${id}')" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Export Custom PNG
+                        </button>
+                    </div>
+                    
+                    <!-- Scroll wrapper for smaller screens -->
+                    <div class="w-full overflow-x-auto bg-slate-50 border-t border-slate-100 py-6 px-4 md:px-8 flex justify-center custom-scrollbar rounded-b-lg">
+                        
+                        <!-- EXACT SIZED EXPORT CONTAINER. DO NOT MODIFY INLINE STYLE WIDTH/HEIGHT DYNAMICALLY OUTSIDE SETTINGS -->
+                        <div id="capture-${id}" style="width: ${globalSettings.exportWidth}px; height: ${globalSettings.exportHeight}px; min-width: ${globalSettings.exportWidth}px; background-color: white;" class="shadow-sm border border-slate-200 flex flex-col p-6 shrink-0 relative">
+                            
+                            <input type="text" value="${config.title}" oninput="updateInputAttr(this); chartsData['${id}'].title = this.value" class="graph-input title-input w-full text-center font-bold text-slate-900 mb-2">
+                            
+                            <div class="text-center mb-4 px-10 leading-relaxed">
+                                ${legendsHTML}
+                            </div>
+                            
+                            <div class="flex flex-1 min-h-0 w-full relative items-center">
+                                <!-- Rotated Y-Axis Label -->
+                                <div class="w-14 shrink-0 flex items-center justify-center h-full relative">
+                                    <div class="absolute flex items-center justify-center" style="transform: rotate(-90deg); transform-origin: center; width: ${globalSettings.exportHeight - 150}px;">
+                                        <input type="text" value="${config.yLabel}" oninput="updateInputAttr(this); chartsData['${id}'].yLabel = this.value" class="graph-input y-label-input w-full text-center font-medium text-slate-800">
+                                    </div>
+                                </div>
+                                
+                                <div class="flex-1 relative w-full h-full">
+                                    <canvas id="${id}"></canvas>
+                                </div>
+                            </div>
+                            
+                            <!-- X-Axis Label -->
+                            <div class="w-full flex justify-center pt-3 pl-14 shrink-0">
+                                <input type="text" value="${config.xLabel}" oninput="updateInputAttr(this); chartsData['${id}'].xLabel = this.value" class="graph-input x-label-input w-3/4 text-center font-medium text-slate-800">
+                            </div>
+                            
+                        </div>
+                    </div>
+                `;
+          chartContainer.appendChild(block);
+          initChart(id);
+        });
+        updateUIStyles();
+      }
+
+      window.updateDatasetLabel = function (chartId, idx, value) {
+        chartsData[chartId].datasets[idx].label = value;
+        // Instantly sync tooltip label seamlessly without rebuilding chart element
+        if (activeCharts[chartId]) {
+          activeCharts[chartId].data.datasets[idx].label = value;
+          activeCharts[chartId].update("none");
+        }
+      };
+
+      window.updateGlobal = function (key, value) {
+        globalSettings[key] = value === "" ? 0 : Number(value);
+
+        if (key === "exportWidth" || key === "exportHeight") {
+          renderUI();
+        } else {
+          updateAllCharts();
+          updateUIStyles();
+        }
+      };
+
+      window.updateColor = function (index, colorValue) {
+        globalSettings.colors[index].val = colorValue;
+        updateAllCharts();
+        renderUI(); // Reload HTML overlays to sync legend circle colors
+      };
+
+      window.updateUIStyles = function () {
+        document
+          .querySelectorAll(".title-input")
+          .forEach(
+            (el) => (el.style.fontSize = globalSettings.titleSize + "px"),
+          );
+        document
+          .querySelectorAll(".y-label-input, .x-label-input")
+          .forEach(
+            (el) => (el.style.fontSize = globalSettings.labelSize + "px"),
+          );
+        document
+          .querySelectorAll(".legend-input")
+          .forEach(
+            (el) => (el.style.fontSize = globalSettings.legendSize + "px"),
+          );
+        document.querySelectorAll(".legend-circle").forEach((el) => {
+          el.style.width = globalSettings.legendCircleRadius * 2 + "px";
+          el.style.height = globalSettings.legendCircleRadius * 2 + "px";
+        });
+      };
+
+      let currentAxisChartId = "";
+      window.loadAxisSettingsForChart = function (chartId) {
+        currentAxisChartId = chartId;
+        const axes = chartsData[chartId].axes;
+        const steps = chartsData[chartId].axisSteps;
+
+        const updateInput = (id, value, step) => {
+          const el = document.getElementById(id);
+          el.value = value;
+          el.setAttribute("step", step);
+        };
+
+        updateInput("ax-xMin", axes.xMin, steps.x);
+        updateInput("ax-xMax", axes.xMax, steps.x);
+        updateInput("ax-xStep", axes.xStep, steps.x);
+
+        updateInput("ax-yMin", axes.yMin, steps.y);
+        updateInput("ax-yMax", axes.yMax, steps.y);
+        updateInput("ax-yStep", axes.yStep, steps.y);
+      };
+
+      window.updateAxis = function (field, value) {
+        if (!currentAxisChartId) return;
+        chartsData[currentAxisChartId].axes[field] = value;
+        initChart(currentAxisChartId);
+      };
+
+      function updateAllCharts() {
+        Object.keys(chartsData).forEach((id) => initChart(id));
+      }
+
+      // Render pure grid inside canvas (external UI handles texts/legends perfectly)
+      function generateChartConfig(id) {
+        const config = chartsData[id];
+
+        const datasetObjs = config.datasets.map((ds) => {
+          const colorVal = globalSettings.colors[ds.colorKey].val;
+          return {
+            label: ds.label,
+            data: ds.data,
+            borderColor: colorVal,
+            backgroundColor: colorVal,
+            tension: 0,
+            borderWidth: globalSettings.lineWidth,
+            pointRadius: globalSettings.pointRadius,
+            pointHoverRadius: globalSettings.pointRadius + 4,
+            showLine: true,
+          };
+        });
+
+        const parseVal = (val) =>
+          val === "" || isNaN(val) ? undefined : Number(val);
+
+        return {
+          type: "line",
+          data: { datasets: datasetObjs },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              customCanvasBackgroundColor: { color: "white" },
+              legend: { display: false }, // Handled by HTML overlay
+              title: { display: false }, // Handled by HTML overlay
+              tooltip: {
+                backgroundColor: "rgba(255, 255, 255, 0.95)",
+                titleColor: "#000",
+                bodyColor: "#333",
+                borderColor: "#e2e8f0",
+                borderWidth: 1,
+                padding: 10,
+              },
+            },
+            scales: {
+              x: {
+                type: "linear",
+                title: { display: false }, // Handled by HTML overlay
+                grid: { color: "#f1f5f9" },
+                ticks: {
+                  font: { family: "Inter", size: globalSettings.tickSize },
+                  color: "#475569",
+                  stepSize: parseVal(config.axes.xStep),
+                },
+                min: parseVal(config.axes.xMin),
+                max: parseVal(config.axes.xMax),
+              },
+              y: {
+                title: { display: false }, // Handled by HTML overlay
+                grid: { color: "#e2e8f0" },
+                ticks: {
+                  font: { family: "Inter", size: globalSettings.tickSize },
+                  color: "#475569",
+                  stepSize: parseVal(config.axes.yStep),
+                },
+                min: parseVal(config.axes.yMin),
+                max: parseVal(config.axes.yMax),
+              },
+            },
+            layout: { padding: 0 },
+          },
+        };
+      }
+
+      function initChart(id) {
+        const ctx = document.getElementById(id).getContext("2d");
+        if (activeCharts[id]) {
+          activeCharts[id].destroy();
+        }
+        activeCharts[id] = new Chart(ctx, generateChartConfig(id));
+      }
+
+      // Extremely robust export using HTML2Canvas - guarantees zero layout distortion
+      async function executeExport(id, callback) {
+        const container = document.getElementById(`capture-${id}`);
+
+        // Safety: temporarily swap <input> with <span> for guaranteed crisp pixel rendering in html2canvas
+        const inputs = container.querySelectorAll("input.graph-input");
+        const replacements = [];
+
+        inputs.forEach((input) => {
+          const span = document.createElement("span");
+          span.innerText = input.value;
+          span.className = input.className.replace("graph-input", ""); // clear hover states
+          span.style.cssText = input.style.cssText;
+
+          // Force inline-block and vertical alignment for perfect text baseline matching during canvas snapshot
+          span.style.display = "inline-block";
+          span.style.verticalAlign = "middle";
+
+          input.parentNode.insertBefore(span, input);
+          input.style.display = "none";
+          replacements.push({ input, span });
+        });
+
+        try {
+          // Ensure scale reflects high-quality exports
+          const canvas = await html2canvas(container, {
+            scale: 2,
+            backgroundColor: "#ffffff",
+            logging: false,
+          });
+
+          const link = document.createElement("a");
+          link.download =
+            (chartsData[id].title || "Chart").replace(/\s+/g, "_") + ".png";
+          link.href = canvas.toDataURL("image/png", 1.0);
+          link.click();
+        } catch (e) {
+          console.error("Export Error: ", e);
+        }
+
+        // Restore inputs seamlessly to user
+        replacements.forEach((rep) => {
+          rep.span.parentNode.removeChild(rep.span);
+          rep.input.style.display = "";
+        });
+
+        if (callback) callback();
+      }
+
+      window.downloadSingleChart = function (id) {
+        executeExport(id);
+      };
+
+      window.downloadAllCharts = function () {
+        const chartIds = Object.keys(chartsData);
+        let index = 0;
+
+        function nextExport() {
+          if (index < chartIds.length) {
+            executeExport(chartIds[index], () => {
+              index++;
+              setTimeout(nextExport, 300); // 300ms delay avoids browser download limit freezing
+            });
+          }
+        }
+        nextExport();
+      };
+
+      window.onload = renderUI;
+
+      window.stepNumber = function (btnElement, multiplier, event) {
+        const input = btnElement.parentElement.querySelector(
+          'input[type="number"]',
+        );
+        if (!input) return;
+
+        let step = parseFloat(input.getAttribute("step")) || 1;
+        if (event && event.shiftKey) step *= 10;
+
+        let currentValue = parseFloat(input.value);
+        if (isNaN(currentValue)) currentValue = 0;
+
+        let newValue = currentValue + step * multiplier;
+        if (input.id.startsWith("g-") && newValue < 0) newValue = 0;
+
+        newValue = Math.round(newValue * 100) / 100;
+        input.value = newValue;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+    </script>
+  </body>
+</html>
